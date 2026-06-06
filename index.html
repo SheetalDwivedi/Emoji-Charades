@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emoji Charades 🎭</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0f0c29;
+    --card: #1e1a4a;
+    --accent1: #ff6b6b;
+    --accent2: #ffd93d;
+    --accent3: #6bcb77;
+    --accent4: #4d96ff;
+    --text: #fff;
+    --soft: #c9c4ff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  /* Animated star background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 15%, rgba(255,255,255,0.6) 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 50%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 20%, rgba(255,255,255,0.5) 0%, transparent 100%),
+      radial-gradient(1px 1px at 80% 70%, rgba(255,255,255,0.4) 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 85%, rgba(255,255,255,0.3) 0%, transparent 100%),
+      radial-gradient(2px 2px at 20% 80%, rgba(255,220,100,0.5) 0%, transparent 100%),
+      radial-gradient(2px 2px at 70% 40%, rgba(180,130,255,0.4) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    padding: 30px 0 20px;
+    animation: dropIn 0.6s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  @keyframes dropIn {
+    from { opacity: 0; transform: translateY(-40px) scale(0.8); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  header h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(2.2rem, 8vw, 3.2rem);
+    letter-spacing: 1px;
+    background: linear-gradient(135deg, #ffd93d, #ff6b6b, #c77dff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1.1;
+  }
+
+  header p {
+    color: var(--soft);
+    font-size: 1rem;
+    margin-top: 6px;
+    font-weight: 600;
+  }
+
+  /* SCORE BAR */
+  .score-bar {
+    display: flex;
+    justify-content: space-around;
+    gap: 12px;
+    margin: 20px 0;
+    animation: dropIn 0.6s 0.1s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  .score-card {
+    flex: 1;
+    background: var(--card);
+    border-radius: 18px;
+    padding: 14px 10px;
+    text-align: center;
+    border: 2px solid transparent;
+    transition: border 0.3s, transform 0.2s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .score-card.active-turn {
+    border-color: var(--accent2);
+    transform: scale(1.04);
+    box-shadow: 0 0 20px rgba(255,217,61,0.3);
+  }
+
+  .score-card .player-name {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1rem;
+    color: var(--soft);
+    margin-bottom: 4px;
+  }
+
+  .score-card .player-score {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.4rem;
+    line-height: 1;
+  }
+
+  .score-card.p1 .player-score { color: var(--accent1); }
+  .score-card.p2 .player-score { color: var(--accent4); }
+
+  .turn-badge {
+    position: absolute;
+    top: 6px; right: 8px;
+    background: var(--accent2);
+    color: #000;
+    font-size: 0.6rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    display: none;
+  }
+  .active-turn .turn-badge { display: block; }
+
+  /* CATEGORY SELECTOR */
+  .section-label {
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--soft);
+    margin: 24px 0 10px;
+  }
+
+  .category-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    animation: dropIn 0.6s 0.2s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  .cat-btn {
+    background: var(--card);
+    border: 2px solid rgba(255,255,255,0.08);
+    color: #fff;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 0.85rem;
+    padding: 12px 6px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .cat-btn span.icon { font-size: 1.5rem; }
+
+  .cat-btn:hover { transform: translateY(-2px); }
+  .cat-btn.selected {
+    border-color: var(--accent2);
+    background: rgba(255,217,61,0.12);
+    box-shadow: 0 0 14px rgba(255,217,61,0.25);
+    color: var(--accent2);
+  }
+
+  /* GAME CARD */
+  .game-card {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 30px 24px;
+    text-align: center;
+    margin: 24px 0;
+    border: 2px solid rgba(255,255,255,0.06);
+    animation: dropIn 0.5s 0.3s cubic-bezier(.34,1.56,.64,1) both;
+    min-height: 220px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .game-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(255,217,61,0.07) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .emoji-display {
+    font-size: clamp(3.5rem, 14vw, 5.5rem);
+    line-height: 1.1;
+    margin-bottom: 14px;
+    transition: transform 0.3s cubic-bezier(.34,1.56,.64,1), opacity 0.2s;
+    display: block;
+  }
+
+  .emoji-display.pop {
+    animation: pop 0.4s cubic-bezier(.34,1.56,.64,1);
+  }
+
+  @keyframes pop {
+    0% { transform: scale(0.5) rotate(-10deg); opacity: 0; }
+    100% { transform: scale(1) rotate(0deg); opacity: 1; }
+  }
+
+  .answer-text {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(1.4rem, 5vw, 2rem);
+    color: var(--accent2);
+    margin-bottom: 6px;
+    display: none;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hint-text {
+    font-size: 0.9rem;
+    color: var(--soft);
+    font-weight: 600;
+  }
+
+  /* TIMER */
+  .timer-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 8px 0 20px;
+  }
+
+  .timer-circle {
+    width: 64px; height: 64px;
+    position: relative;
+  }
+
+  .timer-circle svg {
+    transform: rotate(-90deg);
+  }
+
+  .timer-circle circle {
+    fill: none;
+    stroke-width: 5;
+  }
+
+  .timer-track { stroke: rgba(255,255,255,0.1); }
+  .timer-fill {
+    stroke: var(--accent3);
+    stroke-dasharray: 163;
+    stroke-dashoffset: 0;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 1s linear, stroke 0.5s;
+  }
+
+  .timer-num {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.3rem;
+    color: var(--accent3);
+    transition: color 0.5s;
+  }
+
+  /* BUTTONS */
+  .btn-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 16px;
+  }
+
+  .btn {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.05rem;
+    padding: 14px 28px;
+    border-radius: 50px;
+    border: none;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.5px;
+  }
+
+  .btn:active { transform: scale(0.95); }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #ffd93d, #ff9f43);
+    color: #1a1200;
+    box-shadow: 0 4px 18px rgba(255,217,61,0.35);
+  }
+  .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(255,217,61,0.45); }
+
+  .btn-success {
+    background: linear-gradient(135deg, #6bcb77, #38b249);
+    color: #fff;
+    box-shadow: 0 4px 18px rgba(107,203,119,0.35);
+  }
+  .btn-success:hover { transform: translateY(-2px); }
+
+  .btn-danger {
+    background: linear-gradient(135deg, #ff6b6b, #d63031);
+    color: #fff;
+    box-shadow: 0 4px 18px rgba(255,107,107,0.35);
+  }
+  .btn-danger:hover { transform: translateY(-2px); }
+
+  .btn-ghost {
+    background: rgba(255,255,255,0.08);
+    color: var(--soft);
+    border: 1.5px solid rgba(255,255,255,0.12);
+  }
+
+  /* REVEAL ANSWER */
+  .reveal-btn {
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    background: none;
+    border: 1.5px dashed rgba(255,255,255,0.25);
+    color: var(--soft);
+    padding: 8px 20px;
+    border-radius: 30px;
+    cursor: pointer;
+    margin-bottom: 16px;
+    transition: all 0.2s;
+  }
+  .reveal-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* HOW TO PLAY */
+  .how-to {
+    background: rgba(77,150,255,0.08);
+    border: 1.5px solid rgba(77,150,255,0.2);
+    border-radius: 18px;
+    padding: 18px 20px;
+    margin-top: 20px;
+    animation: dropIn 0.6s 0.4s cubic-bezier(.34,1.56,.64,1) both;
+  }
+
+  .how-to h3 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 1.1rem;
+    color: var(--accent4);
+    margin-bottom: 10px;
+  }
+
+  .how-to ol {
+    padding-left: 18px;
+    color: var(--soft);
+    font-size: 0.88rem;
+    line-height: 1.8;
+    font-weight: 600;
+  }
+
+  /* CELEBRATION */
+  .confetti-wrap {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 99;
+  }
+
+  .confetti-piece {
+    position: absolute;
+    width: 10px; height: 10px;
+    border-radius: 2px;
+    animation: confettiFall linear forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+    100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+  }
+
+  .win-banner {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: linear-gradient(135deg, #ffd93d, #ff6b6b);
+    border-radius: 30px;
+    padding: 36px 48px;
+    text-align: center;
+    z-index: 100;
+    animation: winPop 0.5s 0.2s cubic-bezier(.34,1.56,.64,1) forwards;
+    max-width: 90vw;
+  }
+
+  @keyframes winPop {
+    to { transform: translate(-50%, -50%) scale(1); }
+  }
+
+  .win-banner h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 2.2rem;
+    color: #1a1200;
+    margin-bottom: 6px;
+  }
+
+  .win-banner p {
+    font-size: 1rem;
+    font-weight: 700;
+    color: rgba(0,0,0,0.7);
+    margin-bottom: 16px;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>🎭 Emoji Charades</h1>
+    <p>Act it out — no words allowed!</p>
+  </header>
+
+  <!-- SCORE -->
+  <div class="score-bar">
+    <div class="score-card p1 active-turn" id="card-p1">
+      <div class="turn-badge">YOUR TURN</div>
+      <div class="player-name">👨 Dad / Mum</div>
+      <div class="player-score" id="score-p1">0</div>
+    </div>
+    <div style="display:flex;align-items:center;font-family:'Fredoka One',cursive;font-size:1.2rem;color:var(--soft);">VS</div>
+    <div class="score-card p2" id="card-p2">
+      <div class="turn-badge">YOUR TURN</div>
+      <div class="player-name">🧒 Kid</div>
+      <div class="player-score" id="score-p2">0</div>
+    </div>
+  </div>
+
+  <!-- CATEGORY -->
+  <div class="section-label">Pick a Category</div>
+  <div class="category-grid">
+    <button class="cat-btn selected" data-cat="animals" onclick="selectCat(this)">
+      <span class="icon">🦁</span>Animals
+    </button>
+    <button class="cat-btn" data-cat="food" onclick="selectCat(this)">
+      <span class="icon">🍕</span>Food
+    </button>
+    <button class="cat-btn" data-cat="movies" onclick="selectCat(this)">
+      <span class="icon">🎬</span>Movies
+    </button>
+    <button class="cat-btn" data-cat="sports" onclick="selectCat(this)">
+      <span class="icon">⚽</span>Sports
+    </button>
+    <button class="cat-btn" data-cat="jobs" onclick="selectCat(this)">
+      <span class="icon">👷</span>Jobs
+    </button>
+    <button class="cat-btn" data-cat="mixed" onclick="selectCat(this)">
+      <span class="icon">🎲</span>Mixed
+    </button>
+  </div>
+
+  <!-- GAME CARD -->
+  <div class="game-card">
+    <span class="emoji-display" id="emoji-display">🎭</span>
+    <div class="answer-text" id="answer-text"></div>
+    <div class="hint-text" id="hint-text">Press START to begin!</div>
+  </div>
+
+  <!-- TIMER -->
+  <div class="timer-wrap">
+    <div class="timer-circle">
+      <svg width="64" height="64" viewBox="0 0 64 64">
+        <circle class="timer-track" cx="32" cy="32" r="26"/>
+        <circle class="timer-fill" id="timer-ring" cx="32" cy="32" r="26"/>
+      </svg>
+      <div class="timer-num" id="timer-num">30</div>
+    </div>
+  </div>
+
+  <!-- MAIN BUTTONS -->
+  <div class="btn-row">
+    <button class="btn btn-primary" id="start-btn" onclick="startRound()">▶ Start Round</button>
+    <button class="btn btn-ghost hidden" id="next-btn" onclick="nextCard()">⏭ Skip</button>
+  </div>
+
+  <div style="text-align:center">
+    <button class="reveal-btn hidden" id="reveal-btn" onclick="revealAnswer()">🔍 Reveal Answer</button>
+  </div>
+
+  <div class="btn-row hidden" id="score-btns">
+    <button class="btn btn-success" onclick="awardPoint()">✅ Got it! +1</button>
+    <button class="btn btn-danger" onclick="noPoint()">❌ Missed</button>
+  </div>
+
+  <!-- HOW TO PLAY -->
+  <div class="how-to">
+    <h3>📖 How to Play</h3>
+    <ol>
+      <li>One player is the <strong>Actor</strong>, the other <strong>Guesses</strong></li>
+      <li>Actor sees the emoji — act it out silently (no words!)</li>
+      <li>Guesser has <strong>30 seconds</strong> to guess correctly</li>
+      <li>Got it right? Actor scores a point 🎉</li>
+      <li>Take turns — first to <strong>10 points wins!</strong></li>
+    </ol>
+  </div>
+
+</div>
+
+<div class="confetti-wrap" id="confetti-wrap"></div>
+
+<script>
+const data = {
+  animals: [
+    { emoji: "🦁", answer: "Lion" },
+    { emoji: "🐘", answer: "Elephant" },
+    { emoji: "🦒", answer: "Giraffe" },
+    { emoji: "🐧", answer: "Penguin" },
+    { emoji: "🦋", answer: "Butterfly" },
+    { emoji: "🐊", answer: "Crocodile" },
+    { emoji: "🦅", answer: "Eagle" },
+    { emoji: "🐬", answer: "Dolphin" },
+    { emoji: "🦓", answer: "Zebra" },
+    { emoji: "🐸", answer: "Frog" },
+    { emoji: "🦘", answer: "Kangaroo" },
+    { emoji: "🐺", answer: "Wolf" },
+    { emoji: "🦜", answer: "Parrot" },
+    { emoji: "🐙", answer: "Octopus" },
+    { emoji: "🦔", answer: "Hedgehog" },
+  ],
+  food: [
+    { emoji: "🍕", answer: "Pizza" },
+    { emoji: "🍦", answer: "Ice Cream" },
+    { emoji: "🍣", answer: "Sushi" },
+    { emoji: "🌮", answer: "Taco" },
+    { emoji: "🍩", answer: "Donut" },
+    { emoji: "🥪", answer: "Sandwich" },
+    { emoji: "🍜", answer: "Noodles" },
+    { emoji: "🥐", answer: "Croissant" },
+    { emoji: "🍿", answer: "Popcorn" },
+    { emoji: "🎂", answer: "Birthday Cake" },
+    { emoji: "🍔", answer: "Burger" },
+    { emoji: "🧇", answer: "Waffle" },
+  ],
+  movies: [
+    { emoji: "🦁👑", answer: "The Lion King" },
+    { emoji: "🧊❄️👸", answer: "Frozen" },
+    { emoji: "🕷️🦸", answer: "Spider-Man" },
+    { emoji: "🤖🚗", answer: "Transformers" },
+    { emoji: "🐟🔵", answer: "Finding Nemo" },
+    { emoji: "🧸🪄", answer: "Toy Story" },
+    { emoji: "🦕🌿🏝️", answer: "Jurassic Park" },
+    { emoji: "⚡🧙📚", answer: "Harry Potter" },
+    { emoji: "🍫🏭🎩", answer: "Charlie & Choc Factory" },
+    { emoji: "👸🌹🕰️", answer: "Beauty & the Beast" },
+    { emoji: "🚀👨‍🚀🌕", answer: "Apollo 13" },
+    { emoji: "🐠🦈🌊", answer: "Shark Tale" },
+  ],
+  sports: [
+    { emoji: "⚽", answer: "Football" },
+    { emoji: "🏊", answer: "Swimming" },
+    { emoji: "🎾", answer: "Tennis" },
+    { emoji: "🏋️", answer: "Weightlifting" },
+    { emoji: "🤸", answer: "Gymnastics" },
+    { emoji: "🏇", answer: "Horse Racing" },
+    { emoji: "🥊", answer: "Boxing" },
+    { emoji: "🏄", answer: "Surfing" },
+    { emoji: "⛷️", answer: "Skiing" },
+    { emoji: "🏸", answer: "Badminton" },
+    { emoji: "🥋", answer: "Karate" },
+    { emoji: "🎯", answer: "Archery" },
+  ],
+  jobs: [
+    { emoji: "👩‍⚕️", answer: "Doctor" },
+    { emoji: "👨‍🚒", answer: "Firefighter" },
+    { emoji: "👮", answer: "Police Officer" },
+    { emoji: "👨‍🍳", answer: "Chef" },
+    { emoji: "👩‍🏫", answer: "Teacher" },
+    { emoji: "🧑‍🚀", answer: "Astronaut" },
+    { emoji: "👷", answer: "Builder" },
+    { emoji: "🎤", answer: "Singer" },
+    { emoji: "🎭", answer: "Actor" },
+    { emoji: "🧑‍⚕️🦷", answer: "Dentist" },
+    { emoji: "📸", answer: "Photographer" },
+    { emoji: "✈️🧑‍✈️", answer: "Pilot" },
+  ],
+  mixed: []
+};
+
+// build mixed
+data.mixed = [
+  ...data.animals.slice(0,4),
+  ...data.food.slice(0,3),
+  ...data.movies.slice(0,3),
+  ...data.sports.slice(0,3),
+  ...data.jobs.slice(0,3),
+];
+
+let currentCat = 'animals';
+let deck = [];
+let currentCard = null;
+let scores = [0, 0];
+let currentPlayer = 0; // 0 = p1, 1 = p2
+let timerInterval = null;
+let timeLeft = 30;
+let roundActive = false;
+const CIRCUMFERENCE = 163;
+
+function selectCat(btn) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  currentCat = btn.dataset.cat;
+  resetDeck();
+}
+
+function resetDeck() {
+  deck = [...data[currentCat]].sort(() => Math.random() - 0.5);
+}
+
+function shuffle(arr) {
+  return [...arr].sort(() => Math.random() - 0.5);
+}
+
+function startRound() {
+  if (deck.length === 0) resetDeck();
+  currentCard = deck.pop();
+  showCard(currentCard);
+  startTimer();
+  document.getElementById('start-btn').classList.add('hidden');
+  document.getElementById('next-btn').classList.remove('hidden');
+  document.getElementById('reveal-btn').classList.remove('hidden');
+  document.getElementById('score-btns').classList.add('hidden');
+  document.getElementById('answer-text').style.display = 'none';
+  document.getElementById('hint-text').textContent = 'Act it out — no words! 🤫';
+  roundActive = true;
+}
+
+function showCard(card) {
+  const el = document.getElementById('emoji-display');
+  el.classList.remove('pop');
+  void el.offsetWidth;
+  el.textContent = card.emoji;
+  el.classList.add('pop');
+  document.getElementById('answer-text').textContent = card.answer;
+}
+
+function startTimer() {
+  clearInterval(timerInterval);
+  timeLeft = 30;
+  updateTimerUI();
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    updateTimerUI();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      timeUp();
+    }
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const ring = document.getElementById('timer-ring');
+  const num = document.getElementById('timer-num');
+  const offset = CIRCUMFERENCE * (1 - timeLeft / 30);
+  ring.style.strokeDashoffset = offset;
+  num.textContent = timeLeft;
+  if (timeLeft > 15) {
+    ring.style.stroke = '#6bcb77';
+    num.style.color = '#6bcb77';
+  } else if (timeLeft > 7) {
+    ring.style.stroke = '#ffd93d';
+    num.style.color = '#ffd93d';
+  } else {
+    ring.style.stroke = '#ff6b6b';
+    num.style.color = '#ff6b6b';
+  }
+}
+
+function timeUp() {
+  roundActive = false;
+  document.getElementById('hint-text').textContent = "⏰ Time's up!";
+  document.getElementById('next-btn').classList.add('hidden');
+  document.getElementById('reveal-btn').classList.add('hidden');
+  revealAnswer();
+  document.getElementById('score-btns').classList.remove('hidden');
+}
+
+function revealAnswer() {
+  document.getElementById('answer-text').style.display = 'block';
+  document.getElementById('reveal-btn').classList.add('hidden');
+  if (roundActive) {
+    clearInterval(timerInterval);
+    roundActive = false;
+    document.getElementById('next-btn').classList.add('hidden');
+    document.getElementById('score-btns').classList.remove('hidden');
+  }
+}
+
+function nextCard() {
+  clearInterval(timerInterval);
+  startRound();
+}
+
+function awardPoint() {
+  scores[currentPlayer]++;
+  document.getElementById(`score-p${currentPlayer + 1}`).textContent = scores[currentPlayer];
+  celebrate();
+  if (scores[currentPlayer] >= 10) {
+    showWinner(currentPlayer);
+    return;
+  }
+  switchTurn();
+  resetToStart();
+}
+
+function noPoint() {
+  switchTurn();
+  resetToStart();
+}
+
+function switchTurn() {
+  currentPlayer = currentPlayer === 0 ? 1 : 0;
+  document.getElementById('card-p1').classList.toggle('active-turn', currentPlayer === 0);
+  document.getElementById('card-p2').classList.toggle('active-turn', currentPlayer === 1);
+}
+
+function resetToStart() {
+  document.getElementById('start-btn').classList.remove('hidden');
+  document.getElementById('next-btn').classList.add('hidden');
+  document.getElementById('reveal-btn').classList.add('hidden');
+  document.getElementById('score-btns').classList.add('hidden');
+  document.getElementById('answer-text').style.display = 'none';
+  document.getElementById('emoji-display').textContent = '🎭';
+  document.getElementById('hint-text').textContent = 'Press START to begin!';
+  timeLeft = 30;
+  updateTimerUI();
+}
+
+function celebrate() {
+  const wrap = document.getElementById('confetti-wrap');
+  wrap.innerHTML = '';
+  const colors = ['#ffd93d','#ff6b6b','#6bcb77','#4d96ff','#c77dff','#ff9f43'];
+  for (let i = 0; i < 60; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.left = Math.random() * 100 + 'vw';
+    el.style.top = '-20px';
+    el.style.background = colors[Math.floor(Math.random() * colors.length)];
+    el.style.width = (8 + Math.random() * 8) + 'px';
+    el.style.height = (8 + Math.random() * 8) + 'px';
+    el.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+    el.style.animationDuration = (1.5 + Math.random() * 2) + 's';
+    el.style.animationDelay = (Math.random() * 0.5) + 's';
+    wrap.appendChild(el);
+  }
+  setTimeout(() => wrap.innerHTML = '', 4000);
+}
+
+function showWinner(player) {
+  celebrate();
+  const name = player === 0 ? 'Dad / Mum 👨' : 'Kid 🧒';
+  const banner = document.createElement('div');
+  banner.className = 'win-banner';
+  banner.innerHTML = `
+    <h2>🏆 Winner!</h2>
+    <p>${name} wins with ${scores[player]} points!</p>
+    <button class="btn btn-primary" onclick="resetGame(this.parentElement)">🔄 Play Again</button>
+  `;
+  document.body.appendChild(banner);
+}
+
+function resetGame(banner) {
+  banner.remove();
+  scores = [0, 0];
+  currentPlayer = 0;
+  document.getElementById('score-p1').textContent = '0';
+  document.getElementById('score-p2').textContent = '0';
+  document.getElementById('card-p1').classList.add('active-turn');
+  document.getElementById('card-p2').classList.remove('active-turn');
+  resetDeck();
+  resetToStart();
+}
+
+// Init
+resetDeck();
+updateTimerUI();
+</script>
+</body>
+</html>
